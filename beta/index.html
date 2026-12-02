@@ -612,7 +612,7 @@ function hurt(msg,fromX){
   if(P.inv>0||state!=='play')return;
   S.rolls--; P.inv=1.6; P.vy=-330; P.onG=false; P.knock=(P.x<(fromX??P.x+1)?-1:1)*200; shake=0.25; sfx.hurt();
   pop(P.x,P.y-60,msg||'-1 ROLL','#ff6b6b');
-  speak(['Ah here!','Jaysus!','Ah stop!','Feck sake!','Ah no, me roll!'][Math.floor(Math.random()*5)],'player',false);
+  speak(['Ah here!','Jaysus!','Ah stop!','For fook sake!','Ah no, me roll!'][Math.floor(Math.random()*5)],'player',false);
   if(S.rolls<=0) gameOver(msg==='NICKED YER ROLL!'?'A seagull had the last one.':'That last hit cost you your final roll.');
 }
 function stomped(eb){ return P.vy>0 && P.prevB<=eb.t+10; }
