@@ -249,7 +249,7 @@ function speak(text,who,force){
   let t=text.replace(/[♪♥*]/g,'').replace(/€(\d+)/g,'$1 euro').replace(/Pražský/g,'Prashkee').trim(); if(!t) return;
   if(t===t.toUpperCase()) t=t.charAt(0)+t.slice(1).toLowerCase();
   let key=(who==='player'?CHAR+'-':'')+clipKey(t);
-  if(!VOICE.clips.has(key)){ const k2=key.replace(/-buddy(?=-|$)/g,'-buddy'); if(VOICE.clips.has(k2)) key=k2; }
+  if(!VOICE.clips.has(key)){ const k2=key.replace(/-buddy(?=-|$)/g,'-bu'+'d'), k3=key.replace(/-buddy(?=-|$)/g,''); if(VOICE.clips.has(k2)) key=k2; else if(VOICE.clips.has(k3)) key=k3; }
   if(VOICE.clips.has(key)&&AU.c&&window.fetch){ if(voiceBusy()){ if(force) voiceEnq(key,text); return; } voiceSay(key,text); return; }
   if(VOICE.clips.has(key)){ try{ if(VOICE.audio&&!VOICE.audio.ended&&!VOICE.audio.paused){ if(!force) return; VOICE.audio.pause(); } if(VOICE.ok) speechSynthesis.cancel();
       const a=new Audio('./voices/'+key+'.mp3'); a.volume=0.95; VOICE.audio=a;
@@ -2838,7 +2838,7 @@ function talk4(n){
     case 'band4': if(!need(2)){ n.say='Ah go on, sing along'; return true; } n.used=true; S.bandT=6; n.say='Wild Rover it is!'; craic(2); pts(120); pop(n.x,GROUND-90,'+2 CRAIC','#3fcf6a'); return true;
     case 'barman4': if(S.round){ n.say="You've your pints, go on!"; return true; } if(!need(20)) return true; n.used=true; S.round=1; S.pints=5; tray4=true; n.say='Five pints, coming up!'; pts(80); pop(n.x,GROUND-90,'5 PINTS!','#ffd84a'); setTimeout(()=>{ if(STAGE===4) bsay('Bring them over to the lads!'); },1800); return true;
     case 'lads4': if(S.round!==1){ n.say="Your round! Bar's back there!"; return true; } n.used=true; S.round=2; S.roundDone=true; tray4=false;
-      if(S.pints>=5){ n.say='LEGEND!'; craic(3); pts(300); pop(n.x,GROUND-90,'ALL 5 PINTS! +3 CRAIC','#3fcf6a'); } else { n.say="Where's the rest of them?!"; craic(1); pts(100+S.pints*40); pop(n.x,GROUND-90,S.pints+' OF 5 PINTS. +1 CRAIC','#ffd84a'); } return true;
+      if(S.pints>=5){ n.say='LEGEND!'; craic(3); pts(300); pop(n.x,GROUND-90,'ALL 5 PINTS! +3 CRAIC','#3fcf6a'); cheer4(n.x); } else { n.say="Where's the rest of them?!"; craic(1); pts(100+S.pints*40); pop(n.x,GROUND-90,S.pints+' OF 5 PINTS. +1 CRAIC','#ffd84a'); } return true;
     case 'dance4': n.used=true; S.dance=3.2; n.say='YESSS! GO ON!'; craic(2); pts(150); pop(n.x,GROUND-100,'+2 CRAIC','#3fcf6a'); seq([[1.4,()=>bsay('Look at the moves on that!',2.2)]]); return true;
     case 'stag4': n.used=true; n.say='Lads, stop...'; craic(2); pts(120); pop(n.x,GROUND-100,'+2 CRAIC','#3fcf6a'); setTimeout(()=>{ if(STAGE===4) actorSay(n.x+50,GROUND-120,'HAHAHA!',1.8,'stagmates'); },900); return true;
     case 'selfie4': n.used=true; flash4=0.35; sfx.item(); n.say='OMG, who IS that?!'; craic(2); pts(150); pop(n.x,GROUND-100,'+2 CRAIC','#3fcf6a'); return true;
@@ -3004,7 +3004,14 @@ const PUNT_SAY=['Story, buddy?','Mind yourself!','Easy there!','Ah, me shoes!'];
 const CUCA=[[60,.5],[60,.5],[60,.5],[65,1.5],[69,1],[0,.5],[60,.5],[60,.5],[60,.5],[65,1.5],[69,1.5],[0,.5],[65,.5],[65,.5],[64,.5],[64,.5],[62,.5],[62,.5],[60,2],[0,.5],
   [60,.5],[60,.5],[60,.5],[64,1.5],[67,1],[0,.5],[60,.5],[60,.5],[60,.5],[64,1.5],[67,1.5],[0,.5],[72,.5],[74,.5],[72,.5],[70,.5],[69,.5],[67,.5],[65,2],[0,1]];
 let busk4={i:0,t:0};
-function updBusker4(dt){ const n=npcs.find(q=>q.k==='busker4'); if(!n) return; n.anim+=dt; if(S.buskT>0) S.buskT-=dt;
+let cheerT4=0;
+function cheer4(x){ cheerT4=3.2; punters4.forEach(p=>{ if(Math.abs(p.x-x)<320){ p.mode='cheer'; p.st=3.2; } });
+  [[-60,0.3,'WAHEY!'],[70,0.7,'GO ON!'],[-130,1.1,'LEGEND!'],[120,1.5,'WAHEY!']].forEach(([dx,d,t])=>setTimeout(()=>{ if(STAGE===4) pop(x+dx,GROUND-70-Math.random()*20,t,'#ffd84a'); },d*1000));
+  if(!AU.c||!MUS.noise) return; const t0=AU.c.currentTime;
+  for(let i=0;i<26;i++){ const t=t0+0.05+i*0.095+Math.random()*0.05, s=AU.c.createBufferSource(); s.buffer=MUS.noise; const f=AU.c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1400+Math.random()*1400; const g=AU.c.createGain(); const v=0.22*(i<20?1:(26-i)/6); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.06); s.connect(f); f.connect(g); g.connect(AU.m); s.start(t); s.stop(t+0.08); }
+  for(let k=0;k<3;k++){ const t=t0+0.1+k*0.5; const o=AU.c.createOscillator(), g=AU.c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(260+k*30,t); o.frequency.exponentialRampToValueAtTime(520+k*40,t+0.35); const f=AU.c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1500; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.08); g.gain.exponentialRampToValueAtTime(0.0001,t+0.5); o.connect(f); f.connect(g); g.connect(AU.m); o.start(t); o.stop(t+0.55); }
+}
+function updBusker4(dt){ if(cheerT4>0) cheerT4-=dt; const n=npcs.find(q=>q.k==='busker4'); if(!n) return; n.anim+=dt; if(S.buskT>0) S.buskT-=dt;
   const d=n.x-P.x; n.walking=!n.used&&d>40&&n.x>n.x0-260; if(n.walking) n.x-=16*dt;
   if(!n.asked&&!n.used&&Math.abs(d)<75){ n.asked=true; n.say=GREET.busker4; n.sayT=2.8; speak(n.say,'busker4',true); }
   // the tune: only while he's in earshot, louder as you get closer
@@ -3156,7 +3163,7 @@ function drawNPC4(n,sx){
     glowRects.push([sx-64,GROUND-150,128,150]); return true; }
   if(n.k==='barman4'){ human(sx,GROUND-6,{f:-1,skin:'#e8b58e',hs:'short',hair:'#3a2a1a',top:'#f4f4f4',band:'#111',legs:'#222',shoes:'#111',armFwd:true,cup:n.used,beard:true}); return true; }
   if(n.k==='lads4'){ box(sx-30,GROUND-26,60,6,'#7a4a24'); box(sx-26,GROUND-20,4,20,'#5a3418'); box(sx+22,GROUND-20,4,20,'#5a3418');
-    for(let k=0;k<3;k++) human(sx-30+k*30,GROUND,{f:k===0?1:-1,pose:'sit',skin:SKINS[k],hair:HAIRS[(k+2)%4],hs:k===1?'cap':'short',cap:'#1b3a8f',top:['#c83a3a','#3a8a3a','#e0a020'][k],legs:'#2a3a6a',shoes:'#fff',armUp:n.used,can:n.used?'#2a1a10':null,happy:n.used});
+    for(let k=0;k<3;k++) human(sx-30+k*30,GROUND,{f:k===0?1:-1,pose:'sit',skin:SKINS[k],hair:HAIRS[(k+2)%4],hs:k===1?'cap':'short',cap:'#1b3a8f',top:['#c83a3a','#3a8a3a','#e0a020'][k],legs:'#2a3a6a',shoes:'#fff',armUp:n.used&&(cheerT4<=0||Math.floor((time+k*0.13)*6)%2===0),can:n.used?'#2a1a10':null,happy:n.used});
     if(n.used) for(let k=0;k<5;k++){ rb(sx-24+k*12,GROUND-38,7,12,1.5,'#2a1a10'); fr(sx-24+k*12,GROUND-38,7,3,'#f4ead0'); } return true; }
   if(n.k==='stag4'){ for(let k=0;k<4;k++){ const x=sx+24+k*18; human(x,GROUND,{f:-1,sc:.9,skin:SKINS[k%4],hs:'helmet',cap:'#111',top:['#c8281e','#2a6fd6','#e8c020','#2e9e4f'][k],legs:['#c8281e','#2a6fd6','#e8c020','#2e9e4f'][k],shoes:'#fff',armUp:k%2===0}); }
     human(sx,GROUND,{f:1,skin:'#f0c8a8',hs:'long',hair:'#ffe066',top:'#f4f4f4',legs:'#2a2a3a',shoes:'#111',beard:true,happy:false}); S_(); ctx.save(); ctx.translate(sx,GROUND-28); ctx.rotate(-0.5); fr(-12,0,24,4,'#ff7ad8'); ctx.restore(); S_(); box(sx-6,GROUND-30,10,10,'#fff'); txt('L',sx-1,GROUND-28,'#c8281e','center',6); return true; }
@@ -3173,7 +3180,7 @@ function drawMid4(){
   for(const d of drunks4){ const sx=d.x-camX; if(sx<-30||sx>VW+30) continue; ctx.save(); ctx.translate(sx,GROUND); ctx.rotate(Math.sin(d.anim*2.2)*0.12); human(0,0,{f:d.dir,pose:d.hugT>0?'stand':'walk',ph:d.anim*8,skin:'#f0b8a0',hs:'short',hair:'#5a3a1a',top:'#6a2a5a',coat:'#3a3a4a',legs:'#2a2a3a',shoes:'#ddd',armUp:d.hugT>0,can:'#d8d8e0',happy:true}); ctx.restore(); }
   const b=buddy4; if(b&&state!=='title'){ human(b.x-camX,GROUND,{f:b.face,pose:Math.abs(b.x-(P.x-28*P.face))>5?'walk':'stand',ph:b.anim*12,skin:'#d8a882',hs:'short',hair:'#1a1a1a',top:'#2a7ab8',coat:inside4(b.x)?null:'#4a3a2a',legs:'#2a2a40',shoes:'#f4f4f4',zip:true,happy:true}); if(tray4&&false){} }
   drawPunters4();
-  if(tray4){ const sx=P.x-camX+P.face*10; S_(); fr(sx-12,P.y-50,24,3,'#c8c8c8'); for(let k=0;k<S.pints;k++){ rb(sx-11+k*5,P.y-60,4,10,1,'#2a1a10'); fr(sx-11+k*5,P.y-60,4,2,'#f4ead0'); } }
+  if(tray4){ const sx=P.x-camX+P.face*10; S_(); fr(sx-15,P.y-49,30,3,'#d8d8d8'); fr(sx-15,P.y-46,30,1,'#8a8a8a'); for(let k=0;k<S.pints;k++){ const gx=sx-14+k*6; rb(gx-0.5,P.y-62,6,13,1.2,'#e8e8e8'); rb(gx+0.5,P.y-60,4,11,1,'#1e120a'); fr(gx+0.5,P.y-61,4,3,'#f7eed6'); } }
   for(const t of trig4){ if(/^gate/.test(t.k)){ const open=t.k==='gate1'?S.in1:S.in2; const sx=t.x+10-camX; if(sx<-30||sx>VW+30) continue; human(sx,GROUND,{f:-1,sc:1.12,skin:t.k==='gate1'?'#c68a5a':'#e8b58e',hs:'short',hair:'#111',top:'#111',legs:'#111',shoes:'#111',armFwd:!open}); S_(); fr(sx-3,GROUND-50,6,2,'#888'); if(!open){ box(sx-20,GROUND-30,4,30,'#c8a050'); fr(sx-20,GROUND-24,-14,2,'#c8281e'); } } }
   if(gull4){ gull(gull4.x-camX,gull4.y,-1,gull4.state==='stare'?0:gull4.f,2.2,true); if(gull4.state==='stare') bubble(gull4.x-camX,gull4.y-60,'...'); }
   if(boss&&boss.kind==='taxi') drawTaxiBack();
