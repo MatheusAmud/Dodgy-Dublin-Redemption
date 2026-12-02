@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Dodgy Dublin Redemption">
 <meta property="og:description" content="Stomp seagulls, dodge the Luas, save your bike. A game by Matheus Amud.">
-<meta property="og:image" content="./icons/icon-512.png">
+<meta property="og:image" content="../icons/icon-512.png">
 <title>Dodgy Dublin Redemption</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -2886,8 +2886,10 @@ function update4(dt,pb,fist){
   const b=buddy4; if(b){ const tx=P.x-28*P.face; b.face=P.x>b.x?1:-1; const dx=tx-b.x; if(Math.abs(dx)>4){ b.x+=Math.sign(dx)*Math.min(Math.abs(dx)*3,170)*dt; b.anim+=dt; } if(b.x<camX-20) b.x=camX-20;
     if(b.sayT>0&&!(b.sayT<0.3&&voiceSaying(b.say))) b.sayT-=dt; if(b.cool>0) b.cool-=dt;
     const still=Math.abs(P.vx)<1&&P.onG&&!CHO.open&&S.freeze<=0&&!boss; if(still) b.idle+=dt; else b.idle=0;
-    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0){ const h=hint4(); if(h){ bsay(h,2.8); b.cool=7; } b.idle=0; } }
+    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0&&!quiet4()){ const h=hint4(); if(h){ bsay(h,2.8); b.cool=7; } b.idle=0; } }
 }
+// keep the buddy's nudges out of the way when someone else is talking or about to
+function quiet4(){ if(voiceBusy()) return true; return npcs.some(n=>Math.abs(n.x-P.x)<200&&(n.sayT>0||(n.k==='busker4'&&!n.used))); }
 function hint4(){ const x=P.x;
   if(!S.in1&&x<GATE1) return x<GATE1-160?"Seagull's just up there, come on!":'Go on, talk to the bouncer.';
   if(x<IN1.x1){ if(S.round===0) return "Your round, buddy. Bar's that way."; if(S.round===1) return 'Bring them over to the lads! Jump over people.'; return "Right, Royal Tea. Out the door at the end!"; }
@@ -3006,7 +3008,7 @@ function updBusker4(dt){ const n=npcs.find(q=>q.k==='busker4'); if(!n) return; n
   const d=n.x-P.x; n.walking=!n.used&&d>40&&n.x>n.x0-260; if(n.walking) n.x-=16*dt;
   if(!n.asked&&!n.used&&Math.abs(d)<75){ n.asked=true; n.say=GREET.busker4; n.sayT=2.8; speak(n.say,'busker4',true); }
   // the tune: only while he's in earshot, louder as you get closer
-  const far=Math.abs(n.x-P.x); if(far>320||(n.used&&S.buskT<=0&&far>120)||n.sayT>0&&!n.used) return;
+  const far=Math.abs(n.x-P.x); if(far>320||(n.used&&S.buskT<=0&&far>120)||n.sayT>0&&!n.used||voiceBusy()) return;
   const beat=S.buskT>0?0.13:0.19; busk4.t-=dt; if(busk4.t>0) return;
   const [m,l]=CUCA[busk4.i%CUCA.length]; busk4.i++; busk4.t=l*beat;
   if(m&&AU.c){ const v=0.09*Math.max(0.15,1-far/320), f=440*Math.pow(2,(m-69)/12); tone(f,l*beat*0.9,'square',v); tone(f*2,l*beat*0.6,'triangle',v*0.35); } }
