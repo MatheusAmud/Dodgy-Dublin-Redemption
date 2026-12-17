@@ -3831,7 +3831,7 @@ function updExtras5(dt,fist){
   // Mam rings about the sprouts
   const ph=phone5; if(ph){ ph.t+=dt;
     if(ph.st===0&&ph.t>0.05){ ph.st=1; [0,0.4,0.8,1.2].forEach((w,i)=>{ tone(i%2?1320:1580,0.18,'square',0.05,0,w); }); }
-    if(ph.st===1&&ph.t>1.6&&!voiceBusy()){ ph.st=2; talkers4.push({x:()=>P.x+30,y:()=>P.y-104,say:'Did you get the sprouts?!',sayT:2.6}); speak('Did you get the sprouts?!','mam5',true);
+    if(ph.st===1&&ph.t>1.6&&!voiceBusy()&&quiet5>0.5){ ph.st=2; talkers4.push({x:()=>P.x+30,y:()=>P.y-104,say:'Did you get the sprouts?!',sayT:2.6}); speak('Did you get the sprouts?!','mam5',true);
       seq([[2.8,()=>psay('Eh… yeah, Mam!',1.8)],[2.2,()=>bsay("You didn't, did you?",2.4)]]); }
     if(ph.t>9) phone5=null; }
 
@@ -3845,7 +3845,7 @@ function updExtras5(dt,fist){
 
   // the Santa balloon in Twinkle Town
   const bl=balloon5; if(bl){ bl.t+=dt;
-    if(bl.st==='free'){ bl.y-=17*dt; bl.x+=(12+Math.sin(bl.t*1.3)*10)*dt; if(!bl.said){ bl.said=1; actorSay(5030,GROUND-62,'Me balloon!',2,'kid5'); }
+    if(bl.st==='free'){ bl.y-=17*dt; bl.x+=(12+Math.sin(bl.t*1.3)*10)*dt; if(!bl.said&&quiet5>0.45&&!voiceBusy()){ bl.said=1; actorSay(5030,GROUND-62,'Me balloon!',2,'kid5'); }
       if(Math.abs(bl.x-P.x)<17&&bl.y>P.y-86&&bl.y<P.y-28){ bl.st='back'; pts(200); craic(2); sfx.item(); pop(P.x,P.y-80,'SAVED SANTA! +2 CRAIC','#3fcf6a'); seq([[0.7,()=>actorSay(5030,GROUND-62,'Thank you!',2,'kid5')]]); }
       if(bl.y<-30){ bl.st='gone'; seq([[0.3,()=>bsay('Bye bye, Santa.',2)]]); } }
     else if(bl.st==='back'){ bl.x+=(5040-bl.x)*Math.min(1,dt*3); bl.y+=(GROUND-74-bl.y)*Math.min(1,dt*3); } }
