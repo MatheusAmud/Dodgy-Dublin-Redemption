@@ -3581,7 +3581,7 @@ function cutUpdate5(dt){ const H=home5; if(!H) return; H.t+=dt; for(const f of s
     if(H.pet){ H.petT+=dt; if(H.petT>2.6){ H.walk+=dt; if(H.walk>1.8){ H.ph='in'; H.inT=0; } } } }
   else { H.inT+=dt;
     if(H.inT>0.8&&H.said<2){ H.said=2; H.say='Ah, you made it! Happy Christmas, love!'; H.sayT=3; speak(H.say,'nan5',true); }
-    if(H.inT>3.1&&H.said===2&&!voiceBusy()&&quiet5>0.3){ H.said=2.5; H.say=S.done.sprouts?'And you brought the sprouts!':'No sprouts? Ah, sure look.'; H.sayT=2.4; speak(H.say,'nan5',true); }
+    if(H.inT>3.1&&H.said===2&&!voiceBusy()&&quiet5>0.3){ H.said=2.5; H.say=S.done.sprouts?'Ah, and you brought the sprouts!':'No sprouts? Ah, sure look it.'; H.sayT=2.4; speak(H.say,'nan5',true); }
     if(H.said>=2&&H.said<3) { if(voiceBusy()) quiet5=0; else quiet5+=dt; }
     if(H.inT>5.6&&H.said>=2.5&&H.said<3&&!voiceBusy()){ H.said=3; H.say2='HAPPY CHRISTMAS!'; H.sayT2=2.6; speak(H.say2,'crowd',true); }
     if(H.sayT2>0) H.sayT2-=dt;
