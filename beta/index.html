@@ -2236,7 +2236,7 @@ function lightPass3(){
   if(!lc){ lc=document.createElement('canvas'); lc.width=cv.width; lc.height=cv.height; lctx=lc.getContext('2d'); }
   const nf=night3(), k=cv.width/VW;
   if(STAGE!==5) lights.push({x:P.x-camX,y:P.y-24,r:S.glowT>0?120:84,c:S.glowT>0?'#80ff9a':'#ffe0b0',a:S.glowT>0?1:0.95});
-  const lite=STAGE===5?0.5:1;
+  const lite=STAGE===5?0.16:1;
   lctx.setTransform(1,0,0,1,0,0); lctx.globalCompositeOperation='source-over'; lctx.clearRect(0,0,lc.width,lc.height);
   const dg=lctx.createLinearGradient(0,0,0,lc.height); dg.addColorStop(0,`rgba(6,8,30,${(0.15+0.2*nf)*lite})`); dg.addColorStop(0.45,`rgba(6,8,30,${(0.36+0.30*nf)*lite})`); dg.addColorStop(1,`rgba(6,8,30,${(0.45+0.33*nf)*lite})`);
   lctx.fillStyle=dg; lctx.fillRect(0,0,lc.width,lc.height);
@@ -3298,7 +3298,7 @@ function talk5(n){
   if(k==='wine5'&&S.money<4){ n.say='Four euro, love. Grab a few coins!'; n.sayT=2.4; speak(n.say,k,true); return true; }
   if(k==='market5'&&S.money<4){ n.say='Four euro, pet. Grab a few coins!'; n.sayT=2.4; speak(n.say,k,true); return true; }
   sfx.talk(); n.used=true; n.sayT=2.6;
-  if(k==='choir5'){ S.done.choir=1; S.freeze=1.6; psay('♪ Silent night… ♪',1.6); [220,233,208,247].forEach((f,i)=>tone(f,0.3,'sawtooth',0.06,0,i*0.32)); seq([[1.7,()=>{ n.say='…lovely. Really.'; n.sayT=2.2; speak(n.say,k,true); craic(1); pts(100); }],[2.4,()=>bsay("Don't give up the day job.",2.4)],[2.6,()=>{ n.follow=1; n.followT=0; n.say="We'll walk you up, love!"; n.sayT=2.4; speak(n.say,k,true); }]]); n.say=''; }
+  if(k==='choir5'){ S.done.choir=1; S.freeze=1.6; psay('♪ Silent night… ♪',1.6); [220,233,208,247].forEach((f,i)=>tone(f,0.3,'sawtooth',0.06,0,i*0.32)); seq([[1.7,()=>{ n.say='…lovely. Really.'; n.sayT=2.2; speak(n.say,k,true); craic(1); pts(100); }],[2.4,()=>bsay("Don't give up the day job.",2.4)],[2.6,()=>{ n.follow=1; n.followT=0; }]]); n.say=''; }
   else if(k==='windows5'){ winT5=4.2; bannerT=0; S.freeze=4.2; pts(120); craic(1); n.say=''; seq([[3.0,()=>bsay('Every year. Still magic.',2.4)]]); }
   else if(k==='sprouts5'){ S.money-=1; S.done.sprouts=1; n.say='Good luck with them, love!'; speak(n.say,k,true); pts(100); pop(n.x,GROUND-90,'SPROUTS FOR MAM!','#5aff7a'); }
   else if(k==='ride5'){ ride5={t:0,x0:n.x+10,x1:5660,said:0}; S.freeze=99; S.hideP=true; n.say=''; sfx.bell(); }
@@ -3389,7 +3389,7 @@ function update5(dt,pb,fist){
   const b=buddy4; if(b){ const tx=P.x-28*P.face; b.face=P.x>b.x?1:-1; const dx=tx-b.x; if(Math.abs(dx)>4){ b.x+=Math.sign(dx)*Math.min(Math.abs(dx)*3,170)*dt; b.anim+=dt; } if(b.x<camX-20) b.x=camX-20;
     if(b.sayT>0) b.sayT-=dt; if(b.cool>0) b.cool-=dt;
     const still=Math.abs(P.vx)<1&&P.onG&&!CHO.open&&S.freeze<=0&&!train5; if(still) b.idle+=dt; else b.idle=0;
-    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0&&!voiceBusy()&&quiet5>0.6&&talkers4.length===0&&!npcs.some(n=>n.sayT>0&&Math.abs(n.x-P.x)<260)){ const h=hint5(); if(h){ bsay(h,2.8); b.cool=7; } b.idle=0; } }
+    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0&&!voiceBusy()&&quiet5>0.6&&talkers4.length===0&&!npcs.some(n=>n.sayT>0&&Math.abs(n.x-P.x)<260)){ const h=hint5(); if(h){ bsay(h,2.8); b.cool=14; } b.idle=0; } }
 }
 function hint5(){ const x=P.x;
   if(x<820) return S.done.choir?(S.done.santa?'Tree lighting just up here!':'Give Santa a few bob, go on.'):'Sing with the choir! Press ACTION.';
@@ -3543,8 +3543,8 @@ function drawNPC5(n,sx){ const k=n.k; if(k==='busker4'){ drawNPC4(n,sx); hat5(sx
   else if(k==='wine5'){ human(sx,GROUND,look5(66,{f:-1,top:'#8a2030',coat:'#4a2a3a',hs:'long'})); hat5(sx,GROUND,1); S_(1); box(sx+10,GROUND-32,26,32,'#7a4a2a'); for(let i=0;i<3;i++) box(sx+13+i*8,GROUND-40,6,8,'#8a2030'); for(let i=0;i<2;i++){ const t=(time+i*0.6)%1.2; circ(sx+18+i*8,GROUND-44-t*12,2+t*2,`rgba(230,230,240,${0.4-t*0.3})`,true); } }
   return true; }
 function person5(x,o){ human(x,GROUND,o); if(o.hat!==false) hat5(x,GROUND,o.sc||1); }
-const PAL5={skin:['#f0c8a0','#c68a5a','#e8b58e','#d8a882','#8a5a3a','#f2d2b6'],hair:['#3a2416','#e0b040','#111','#8a4a2a','#c07a3a','#666'],top:['#c0392b','#2e6fbf','#7a4ab8','#2f8f5a','#e0a030','#1f7a74'],coat:['#2a2a3a','#4a3a2a','#2a3a4a','#5a2a2a','#3a4a3a','#222']};
-function look5(i,extra){ i=Math.abs(i|0); return {f:1,skin:PAL5.skin[i%6],hs:i%3?'short':'long',hair:PAL5.hair[(i*7)%6],top:PAL5.top[(i*5)%6],coat:PAL5.coat[(i*3)%6],legs:'#222',shoes:'#ddd',happy:true,...extra}; }
+const PAL5={skin:['#f0c8a0','#c68a5a','#e8b58e','#d8a882','#8a5a3a','#f2d2b6'],hair:['#3a2416','#e0b040','#111','#8a4a2a','#c07a3a','#666'],top:['#c0392b','#2e6fbf','#7a4ab8','#2f8f5a','#e0a030','#1f7a74'],coat:['#4a5a8a','#8a5a3a','#3a7a8a','#9a3a3a','#5a7a4a','#7a5a9a']};
+function look5(i,extra){ i=Math.abs(i|0); return {f:1,skin:PAL5.skin[i%6],hs:i%3?'short':'long',hair:PAL5.hair[(i*7)%6],top:PAL5.top[(i*5)%6],coat:PAL5.coat[(i*3)%6],legs:'#3a3a4a',shoes:'#ddd',happy:true,...extra}; }
 let flashes5=[];
 function flashDraw5(){ for(const [x,y,k] of flashes5){ ctx.save(); ctx.globalAlpha=0.55*k; circ(x,y,22*k+8,'#ffffff',true); ctx.globalAlpha=0.8*k; circ(x,y,10*k+4,'#ffffff',true); ctx.globalAlpha=k; ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-14*k-4,y); ctx.lineTo(x+14*k+4,y); ctx.moveTo(x,y-14*k-4); ctx.lineTo(x,y+14*k+4); ctx.stroke(); ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x-7*k,y-7*k); ctx.lineTo(x+7*k,y+7*k); ctx.moveTo(x+7*k,y-7*k); ctx.lineTo(x-7*k,y+7*k); ctx.stroke(); ctx.globalAlpha=1; circ(x,y,4,'#ffffff',true); ctx.restore(); L3(x,y,40,'#ffffff',k); } if(flashes5.length>2){ ctx.fillStyle=`rgba(255,255,255,${Math.min(0.12,flashes5.length*0.02)})`; ctx.fillRect(0,0,VW,VH); } flashes5=[]; }
 function crowd5(t){ const sx0=t.x-camX; if(sx0<-160||sx0>VW+160) return; const cheer=t.lit||(count5&&count5.i===TREE5.indexOf(TREE5.find(q=>q.x===t.x)));
@@ -3787,7 +3787,7 @@ function choirVoice5(midi,t,dur,vol,out){ const c=AU.c, f=440*Math.pow(2,(midi-6
   const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.2; lg.gain.value=f*0.004; lfo.connect(lg);
   for(const det of [-7,0,7]){ const o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=det; lg.connect(o.frequency); o.connect(f1); o.connect(f2); o.start(t); o.stop(t+dur+0.2); }
   lfo.start(t); lfo.stop(t+dur+0.2); }
-function choirPhrase5(t0){ const c=AU.c; if(!c) return 0; const out=c.createGain(); out.gain.value=AU.on?0.55:0; out.connect(AU.m||c.destination); const E=0.24; let t=t0, beat=0;
+function choirPhrase5(t0){ const c=AU.c; if(!c) return 0; const out=c.createGain(); out.gain.value=AU.on?3.4:0; out.connect(AU.m||c.destination); const E=0.24; let t=t0, beat=0;
   for(const [m,d] of SILENT5){ const dur=d*E; choirVoice5(m,t,dur,0.05,out); choirVoice5(third5(m),t,dur,0.035,out); t+=dur; }
   SILENTB5.forEach((m,i)=>{ choirVoice5(m,t0+i*12*E,12*E,0.04,out); choirVoice5(m+7,t0+i*12*E,12*E,0.025,out); });
   return t-t0; }
@@ -3815,7 +3815,7 @@ function updExtras5(dt,fist){
     if(b.own==='kid'&&!S.hideP&&Math.abs(b.x-P.x)<11&&b.y>P.y-52&&b.y<P.y-4){ gone=true; splat5=1.3; P.knock=-90; pop(P.x,P.y-64,'SPLAT!','#eef2fa'); tone(180,0.12,'square',0.08,-80);
       if(!kidHitSaid5){ kidHitSaid5=1; seq([[0.6,()=>bsay('Throw one back! Press ACTION!',2.4)]]); } }
     if(b.own==='me'){ for(const k of kids5){ if(!k.hit&&Math.abs(b.x-k.x)<12&&b.y>GROUND-58){ gone=true; k.hit=1; pts(100); pop(k.x,GROUND-80,'BULLSEYE!','#ffd84a'); tone(900,0.08,'square',0.08);
-      if(kids5.filter(q=>q.hit).length===1) actorSay(k.x,GROUND-96,'Ah, not fair!',1.8,'kid5'); if(kids5.every(q=>q.hit)){ craic(2); pop(k.x,GROUND-110,'SNOWBALL CHAMPION! +2 CRAIC','#3fcf6a'); seq([[1.2,()=>psay('Happy Christmas, ye little rascals!',2.4)]]); } } } }
+      if(kids5.filter(q=>q.hit).length===1) actorSay(k.x,GROUND-96,'Ah, not fair!',1.8,'kid5'); if(kids5.every(q=>q.hit)){ craic(2); pop(k.x,GROUND-110,'SNOWBALL CHAMPION! +2 CRAIC','#3fcf6a'); } } } }
     if(gone){ if(b.y>GROUND) pop(b.x,GROUND-6,'*poof*','#eef2fa'); balls5.splice(i,1); } }
   if(splat5>0) splat5-=dt;
 
@@ -3837,7 +3837,7 @@ function updExtras5(dt,fist){
 
   // Henry St: shoppers charging through with huge bags
   if(shopT5>0&&!freeze&&!phone5){ if(P.x>3480) shopT5=-1; else { shopT5-=dt; if(shopT5<=0&&shop5.length<3){ const i=Math.floor(Math.random()*6); shop5.push({x:camX+VW+24,v:-(135+Math.random()*45),c:i+70,ph:0,hit:0,passed:0}); shopT5=1.9+Math.random()*0.9;
-      if(!S.shopSaid){ S.shopSaid=1; const s=shop5[shop5.length-1]; talkers4.push({x:()=>s.x,y:()=>GROUND-100,say:'Coming through!',sayT:1.6}); speak('Coming through!','shopper5',true); } } } }
+      } } }
   for(let i=shop5.length-1;i>=0;i--){ const s=shop5[i]; s.x+=s.v*dt; s.ph+=dt*16;
     if(!s.hit&&!s.passed&&Math.abs(s.x-P.x)<14&&P.y>GROUND-28&&!S.hideP){ s.hit=1; P.knock=-160; pop(P.x,P.y-62,'OOF!','#ff6b6b'); if(!S.sorrySaid){ S.sorrySaid=1; talkers4.push({x:()=>s.x,y:()=>GROUND-100,say:'Sorry, love!',sayT:1.6}); speak('Sorry, love!','shopper5',true); } }
     if(!s.hit&&!s.passed&&s.x<P.x-14){ s.passed=1; pts(50); pop(s.x,GROUND-60,'+50','#ffd84a'); }
@@ -3853,7 +3853,6 @@ function updExtras5(dt,fist){
   // ride the Twinkle Express over the rink
   const r=ride5; if(r){ r.t+=dt; r.head=r.x0+Math.max(0,r.t-0.6)*78; if(r.head>r.x1) r.head=r.x1; P.x=r.head-56; P.y=GROUND; P.vy=0;
     if(r.t>1.3&&r.said<1){ r.said=1; psay('Choo choo!',1.6); }
-    if(r.t>3.4&&r.said<2){ r.said=2; bsay('Wave at the kids!',2.2); }
     if(r.head>=r.x1&&r.t>4){ ride5=null; S.freeze=0; S.hideP=false; P.x=r.x1+26; S.done.ride=1; pts(200); craic(2); pop(P.x,GROUND-90,'WHEEE! +2 CRAIC','#3fcf6a'); } }
 
   // ice skating: slippy, wobbly, and you might go down
