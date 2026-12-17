@@ -684,7 +684,7 @@ function update(dt){
     if(STAGE===3&&item3(it)) continue;
     const r={tayto:['TAYTO! +50',()=>pts(50)],orange:['CLUB ORANGE! +50',()=>pts(50)],tea:["BARRY'S TEA +1 CRAIC",()=>{pts(30);craic(1);}],leap:['LEAP CARD! +€5',()=>{pts(30);S.money+=5;}],brolly:['BROLLY! +50',()=>{pts(50);S.brolly=true;}]}[it.k];
     r[1](); pop(it.x,it.y-14,r[0],'#ffd84a'); }}
-  for(const n of npcs){ if(n.sayT>0&&!(n.sayT<0.3&&voiceSaying(n.say)))n.sayT-=dt; if(GREET[n.k]&&!n.greeted&&!n.used&&Math.abs(n.x-P.x)<150){ n.greeted=true; n.say=GREET[n.k]; n.sayT=2.6; speak(n.say,n.k,true); } }
+  for(const n of npcs){ if(n.sayT>0&&!(n.sayT<0.3&&voiceSaying(n.say)))n.sayT-=dt; if(GREET[n.k]&&!n.greeted&&!n.used&&Math.abs(n.x-P.x)<150&&!(STAGE===5&&(talkers4.length>0||voiceBusy()||quiet5<0.5))){ n.greeted=true; n.say=GREET[n.k]; n.sayT=2.6; speak(n.say,n.k,true); } }
   updDiscover(dt);
   for(const x of xings){
     if(x.hold){ x.phase='green'; x.t=5; }
@@ -2710,7 +2710,7 @@ function showTitle(){
 /* ---- voice clips: fetched once, decoded on demand, played through Web Audio.
    One line at a time: a new line waits for the current one to finish (no cutting people off). ---- */
 const VBYTES=new Map(), VBUF=new Map(); let VSRC=null, VEND=0, VPRE=false, VLOAD=0, VTEXT='', VQ=[];
-function voiceBusy(){ return VLOAD>0||(VSRC&&AU.c&&AU.c.currentTime<VEND)||(VOICE.audio&&!VOICE.audio.ended&&!VOICE.audio.paused); }
+function voiceBusy(){ return VLOAD>0||VQ.length>0||(VSRC&&AU.c&&AU.c.currentTime<VEND)||(VOICE.audio&&!VOICE.audio.ended&&!VOICE.audio.paused); }
 function voiceSaying(t){ if(!t) return false; return (VTEXT===t&&voiceBusy())||VQ.some(q=>q.text===t); }
 function voiceStop(){ VQ=[]; VLOAD=0; if(VSRC){ try{ VSRC.onended=null; VSRC.stop(); }catch(e){} VSRC=null; VEND=0; } if(VOICE.audio){ try{ VOICE.audio.pause(); }catch(e){} } if(VOICE.ok) try{ speechSynthesis.cancel(); }catch(e){} }
 function voiceBytes(k){ if(VBYTES.has(k)) return VBYTES.get(k); const p=fetch('./voices/'+k+'.mp3').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }); VBYTES.set(k,p); p.catch(()=>VBYTES.delete(k)); return p; }
@@ -2719,8 +2719,8 @@ function voiceBuf(k){ if(VBUF.has(k)){ const b=VBUF.get(k); VBUF.delete(k); VBUF
 function voiceSay(key,text){ VLOAD++; VTEXT=text; voiceBuf(key).then(b=>{ VLOAD=Math.max(0,VLOAD-1); voicePlay(b,text); }).catch(()=>{ VLOAD=Math.max(0,VLOAD-1); VOICE.clips.delete(key); voiceNext(); }); }
 function voiceEnq(key,text){ if(VQ.some(q=>q.key===key)) return; VQ.push({key,text,at:performance.now()}); if(VQ.length>3) VQ.shift(); }
 function voiceNext(){ while(VQ.length){ const q=VQ.shift(); if(performance.now()-q.at<4000){ voiceSay(q.key,q.text); return; } } VTEXT=''; }
-function voicePlay(b,text){ if(!AU.on||!AU.c) return; if(AU.c.state==='suspended') AU.c.resume(); const s=AU.c.createBufferSource(), g=AU.c.createGain(); g.gain.value=0.95; s.buffer=b; s.connect(g); g.connect(AU.c.destination);
-  s.onended=()=>{ if(VSRC===s){ VSRC=null; VEND=0; } setTimeout(voiceNext,160); }; s.start(); VSRC=s; VTEXT=text||VTEXT; VEND=AU.c.currentTime+b.duration; }
+function voicePlay(b,text){ if(!AU.on||!AU.c) return; if(VSRC&&AU.c.currentTime<VEND-0.05){ if(VTEXT===text) return; const w=(VEND-AU.c.currentTime)*1000+450; VLOAD++; setTimeout(()=>{ VLOAD=Math.max(0,VLOAD-1); voicePlay(b,text); },w); return; } if(AU.c.state==='suspended') AU.c.resume(); const s=AU.c.createBufferSource(), g=AU.c.createGain(); g.gain.value=0.95; s.buffer=b; s.connect(g); g.connect(AU.c.destination);
+  s.onended=()=>{ if(VSRC===s){ VSRC=null; VEND=0; } setTimeout(voiceNext,STAGE===5?450:160); }; s.start(); VSRC=s; VTEXT=text||VTEXT; VEND=AU.c.currentTime+b.duration; }
 // fetch every clip's bytes in the background (small mp3s, about 2MB in all), so no line waits on the network
 function voicePreload(){ if(VPRE||!VOICE.clips.size||!window.fetch) return; VPRE=true; const ks=[...VOICE.clips].sort((a,b)=>(b.startsWith(CHAR+'-')?1:0)-(a.startsWith(CHAR+'-')?1:0)); let i=0; const next=()=>{ if(i>=ks.length) return; voiceBytes(ks[i++]).catch(()=>{}).finally(next); }; for(let j=0;j<4;j++) next(); }
 setInterval(voicePreload,1500);
@@ -3228,12 +3228,12 @@ const TREE5=[{x:900,big:false},{x:3820,big:true}];
 const RIVER5=[[2500,2900],[4500,5200]];
 let trees5=[], count5=null, train5=null, snow5=[], thief5=null, home5=null, flashT5=0;
 
-const BOX5=[{x:300,y:GROUND-82},{x:1420,y:GROUND-64},{x:2700,y:GROUND-72},{x:3600,y:GROUND-88},{x:5460,y:GROUND-74}];
+const BOX5=[{x:330,y:GROUND-82},{x:1420,y:GROUND-64},{x:2700,y:GROUND-72},{x:3600,y:GROUND-88},{x:5460,y:GROUND-74}];
 const PEDZ5=[[0,980,4],[1000,1480,2],[1500,2480,4],[2920,3300,3],[3980,4480,3],[5200,5640,2],[6300,6820,3]];
-const AMB5=[{x:470,k:'chestnut5',line:"Hot chestnuts! Get them while they're hot!"},{x:640,k:'statue5',line:'Psst. Happy Christmas.',h:110},
+const AMB5=[{x:200,k:'chestnut5',line:"Hot chestnuts! Get them while they're hot!"},{x:340,k:'statue5',line:'Psst. Happy Christmas.',h:110},
   {x:1960,k:'office5',line:"Happy Christmas, lads! Who's for shots?"},{x:3250,k:'grotto5',line:'Is Santa real, Mammy?',h:84},
   {x:3470,k:'sel5',line:'Selection boxes, two for a fiver!'},{x:6150,k:'mulled5',line:'Two mulled wines, please!'},{x:6480,k:'runner5',line:'Mind the turkey! Coming through!'}];
-let boxes5=[], amb5=[], peds5=[];
+let boxes5=[], amb5=[], peds5=[], quiet5=1;
 Object.assign(VP,{chestnut5:['m',.9,.95],statue5:['m',1,.9],office5:['m',1.05,1.1],grotto5:['f',1.3,1.1],sel5:['f',1,1.08],mulled5:['f',1.05,1],runner5:['m',1,1.12],crowd:['m',1,1]});
 const AMBDRAW5={
   chestnut5:(sx)=>{ S_(1); box(sx+6,GROUND-30,30,22,'#5a5f70'); circ(sx+12,GROUND-6,5,'#222'); circ(sx+30,GROUND-6,5,'#222'); fr(sx+8,GROUND-34,26,4,'#ff7a2a'); for(let i=0;i<3;i++){ const t=(time+i*0.4)%1.2; circ(sx+16+i*6,GROUND-40-t*20,3+t*3,`rgba(230,230,240,${0.5-t*0.4})`,true); } L3(sx+20,GROUND-34,40,'#ffa050',0.6); human(sx-6,GROUND,look5(9,{f:1,top:'#4a3a2a',hs:'short',hair:'#666'})); hat5(sx-6,GROUND,1); },
@@ -3260,7 +3260,7 @@ function levelDef5(){
   const row=(x,y,n,gap)=>{for(let i=0;i<n;i++)L.push({t:'coin',x:x+i*(gap||24),y});};
   const arc=(x,y,n,gap)=>{for(let i=0;i<n;i++)L.push({t:'coin',x:x+i*(gap||24),y:y-Math.sin(i/(n-1)*Math.PI)*30});};
   // Grafton St: Brown Timothy windows, chestnuts, the choir, a human statue, charity Santa, tree lighting #1
-  row(120,GROUND-20,4); L.push({t:'npc',k:'choir5',x:540}); L.push({t:'npc',k:'santa5',x:730});
+  row(120,GROUND-20,4); L.push({t:'npc',k:'choir5',x:570}); L.push({t:'npc',k:'santa5',x:750});
   L.push({t:'e5',k:'tree',i:0,x:810}); arc(960,GROUND-50,4);
   // Clarendon St: Murilo at the gym door, with tinsel gloves
   L.push({t:'npc',k:'coach5',x:1180}); row(1270,GROUND-20,3); L.push({t:'gullT',x:1350});
@@ -3283,7 +3283,7 @@ function levelDef5(){
 function build5(d,fromX){ if(d.t!=='e5') return false; if(d.x<fromX+40){ if(d.k==='tree'&&trees5[d.i]) trees5[d.i].lit=true; return true; } trig4.push({...d}); return true; }
 
 function talk5(n){
-  const k=n.k; if(!/5$/.test(k)) return k==='busker4'?talk4(n):false;
+  const k=n.k; if(!/5$/.test(k)) return k==='busker4'?talk4(n):false; if(n.used) return true;
   if(k==='santa5'&&S.money<2){ n.say='Ah, no bother. Happy Christmas!'; n.sayT=2.4; speak(n.say,k,true); n.used=true; return true; }
   if(k==='seller5'&&S.money<1){ n.say='Come back with a euro, love!'; n.sayT=2.2; speak(n.say,k,true); return true; }
   if(k==='market5'&&S.money<4){ n.say='Four euro, pet. Grab a few coins!'; n.sayT=2.4; speak(n.say,k,true); return true; }
@@ -3299,11 +3299,11 @@ function talk5(n){
 }
 
 /* ---- tree lightings: 5..0, the street counts with you, then the lights go on ---- */
-function startCount5(t){ const tr=trees5[t.i]; if(!tr||tr.lit) return; count5={i:t.i,n:5,t:1}; S.freeze=6.4; bsay(t.i?"The big one! Here we go!":'They\'re switching on the tree!',2.2); }
+function startCount5(t){ const tr=trees5[t.i]; if(!tr||tr.lit) return; count5={i:t.i,n:6,t:2.2}; S.freeze=8.2; bsay(t.i?"The big one! Here we go!":'They\'re switching on the tree!',2.2); }
 function updCount5(dt){ if(!count5) return; count5.t-=dt; if(count5.t>0) return; count5.n--; count5.t=1;
-  if(count5.n>=0){ tone(count5.n===0?880:520,0.18,'square',0.08); }
+  if(count5.n>=0&&count5.n<=5){ tone(count5.n===0?880:520,0.18,'square',0.08); }
   if(count5.n<0){ const tr=trees5[count5.i]; tr.lit=true; S.trees=(S.trees||0)+1; cheer4(tr.x); pts(300); craic(2); pop(tr.x,GROUND-150,'LIGHTS ON! +2 CRAIC','#ffd84a'); count5=null; S.freeze=0; } }
-function drawCount5(){ if(!count5||count5.n<0) return; const n=count5.n, a=Math.min(1,count5.t*1.6); ctx.save(); ctx.globalAlpha=a; txt(n===0?'0!':String(n),VW/2,62,'#ffd84a','center',40,'#1c1424'); ctx.restore(); }
+function drawCount5(){ if(!count5||count5.n<0||count5.n>5) return; const n=count5.n, a=Math.min(1,count5.t*1.6); ctx.save(); ctx.globalAlpha=a; txt(n===0?'0!':String(n),VW/2,62,'#ffd84a','center',40,'#1c1424'); ctx.restore(); }
 
 /* ---- the Chip Thief in a Santa hat nicks a mince pie ---- */
 function updThief5(dt){ const g=thief5; if(!g) return; g.t+=dt; g.f+=dt*10;
@@ -3336,7 +3336,8 @@ function drawTrain5(){ const T=train5; if(!T) return; const tx=ARENA+250-camX;
 /* ---- update ---- */
 function update5(dt,pb,fist){
   if(S.freeze>0) S.freeze-=dt; if(flashT5>0) flashT5-=dt;
-  const hold=voiceBusy()&&seq4.some(q=>q.t<=dt+0.05);
+  if(voiceBusy()) quiet5=0; else quiet5+=dt;
+  const hold=(voiceBusy()||quiet5<0.45)&&seq4.some(q=>q.t<=dt+0.05);
   for(let i=seq4.length-1;i>=0;i--){ if(!hold) seq4[i].t-=dt; if(seq4[i].t<=0&&!hold){ const f=seq4[i].fn; seq4.splice(i,1); try{ f(); }catch(e){ console.error(e); } } }
   for(let i=talkers4.length-1;i>=0;i--){ talkers4[i].sayT-=dt; if(talkers4[i].sayT<=0) talkers4.splice(i,1); }
   for(const t of trig4){ if(t.done||P.x<t.x) continue; t.done=true;
@@ -3347,20 +3348,20 @@ function update5(dt,pb,fist){
   // selection boxes
   for(const b of boxes5){ if(b.got) continue; if(Math.abs(P.x-b.x)<14&&P.y>b.y-6&&P.y-52<b.y+8){ b.got=true; S.boxes=(S.boxes||0)+1; pts(150); sfx.coin&&sfx.coin(); pop(b.x,b.y-20,'SELECTION BOX '+S.boxes+'/5','#ffd84a'); if(S.boxes===5){ craic(2); seq([[0.6,()=>bsay('All five! Christmas sorted.',2.4)]]); } } }
   // people on the street who say a line as you pass
-  if(!voiceBusy()&&S.freeze<=0&&!count5&&talkers4.length===0&&!(buddy4&&buddy4.sayT>0)) for(const a of amb5){ if(a.said||Math.abs(P.x-a.x)>80) continue; a.said=true; actorSay(a.x,GROUND-(a.h||104),a.line,2.6,a.k); break; }
+  const busy5=voiceBusy()||talkers4.length>0||(buddy4&&buddy4.sayT>0)||npcs.some(n=>n.sayT>0&&Math.abs(n.x-P.x)<260); if(!busy5&&quiet5>0.6&&S.freeze<=0&&!count5) for(const a of amb5){ if(a.said||Math.abs(P.x-a.x)>80) continue; a.said=true; actorSay(a.x,GROUND-(a.h||104),a.line,2.8,a.k); break; }
   for(const p of peds5){ p.x+=p.dir*p.v*dt; p.ph+=dt*7; if(p.x<p.x0){ p.x=p.x0; p.dir=1; } if(p.x>p.x1){ p.x=p.x1; p.dir=-1; } }
   for(const f of snow5){ f.y+=(14+f.d*12)*dt*(0.7+f.s*0.6); f.x+=Math.sin(time+f.s*9)*6*dt-(f.d*4)*dt; if(f.y>VH){ f.y=-2; f.x=Math.random()*VW; } if(f.x<0) f.x+=VW; }
   const b=buddy4; if(b){ const tx=P.x-28*P.face; b.face=P.x>b.x?1:-1; const dx=tx-b.x; if(Math.abs(dx)>4){ b.x+=Math.sign(dx)*Math.min(Math.abs(dx)*3,170)*dt; b.anim+=dt; } if(b.x<camX-20) b.x=camX-20;
     if(b.sayT>0) b.sayT-=dt; if(b.cool>0) b.cool-=dt;
     const still=Math.abs(P.vx)<1&&P.onG&&!CHO.open&&S.freeze<=0&&!train5; if(still) b.idle+=dt; else b.idle=0;
-    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0&&!voiceBusy()){ const h=hint5(); if(h){ bsay(h,2.8); b.cool=7; } b.idle=0; } }
+    if(b.idle>1.5&&b.cool<=0&&b.sayT<=0&&!voiceBusy()&&quiet5>0.6&&talkers4.length===0&&!npcs.some(n=>n.sayT>0&&Math.abs(n.x-P.x)<260)){ const h=hint5(); if(h){ bsay(h,2.8); b.cool=7; } b.idle=0; } }
 }
 function hint5(){ const x=P.x;
   if(x<820) return S.done.choir?(S.done.santa?'Tree lighting just up here!':'Give Santa a few bob, go on.'):'Sing with the choir! Press ACTION.';
   if(x<1500) return 'The gym! Say hi to the coach.';
   if(x<2500) return "Pub crawl lads at Bad Joe's. Don't say pint!";
   if(x<3500) return S.done.paper?'Big tree at the GPO next!':'Wrapping paper! Five for a euro, go on.';
-  if(x<4500) return 'Big tree at the GPO! And a reindeer photo.';
+  if(x<4500) return S.done.photo?'Twinkle Town! Grab a mince pie.':((S.trees||0)<2?'Big tree at the GPO next!':'Big tree at the GPO! And a reindeer photo.');
   if(x<6300) return 'Twinkle Town! Grab a mince pie.';
   return 'Heuston! The last train, come on!'; }
 /* ---- drawing ---- */
@@ -3492,19 +3493,20 @@ function drawFront5(){ if(state==='play') hat5(P.x-camX,P.y,1); for(const a of t
   drawCount5(); }
 
 /* ---- the ending: the countryside house, Rover, a warm window ---- */
-function startHome5(){ state='cut'; home5={t:0,ph:'out',pet:false,petT:0,dogX:-30,walk:0,inT:0,said:0}; S.lock=false; voiceStop(); }
+function startHome5(){ state='cut'; home5={t:0,ph:'out',pet:false,petT:0,dogX:-30,walk:0,inT:0,said:0}; S.lock=false; }
 function cutUpdate5(dt){ const H=home5; if(!H) return; H.t+=dt; for(const f of snow5){ f.y+=(10+f.d*8)*dt; if(f.y>VH){ f.y=-2; f.x=Math.random()*VW; } }
   if(H.sayT>0) H.sayT-=dt;
   if(H.ph==='out'){
     if(H.t>1.2&&H.dogX<352) H.dogX+=130*dt;
-    if(H.t>0.8&&!H.said){ H.said=1; H.say='Rover! Come here, boy!'; H.sayT=2.4; speak(H.say,'player',true); }
+    if(voiceBusy()) quiet5=0; else quiet5+=dt;
+    if(H.t>0.8&&!H.said&&quiet5>0.5){ H.said=1; H.say='Rover! Come here, boy!'; H.sayT=2.4; speak(H.say,'player',true); }
     if(H.dogX>=352&&!H.pet&&punchBuf>0){ punchBuf=0; H.pet=true; H.petT=0; tone(660,0.12,'triangle',0.08); tone(880,0.16,'triangle',0.08,0,0.14); S.done.rover=1; pts(300); craic(2); }
     if(H.pet){ H.petT+=dt; if(H.petT>2.6){ H.walk+=dt; if(H.walk>1.8){ H.ph='in'; H.inT=0; } } } }
   else { H.inT+=dt;
     if(H.inT>0.8&&H.said<2){ H.said=2; H.say='Ah, you made it! Happy Christmas, love!'; H.sayT=3; speak(H.say,'nan5',true); }
-    if(H.inT>3.6&&H.said<3){ H.said=3; H.say2='HAPPY CHRISTMAS!'; H.sayT2=2.6; speak(H.say2,'crowd',true); }
+    if(H.inT>4.2&&H.said<3&&!voiceBusy()){ H.said=3; H.say2='HAPPY CHRISTMAS!'; H.sayT2=2.6; speak(H.say2,'crowd',true); }
     if(H.sayT2>0) H.sayT2-=dt;
-    if(H.inT>7&&!H.end){ H.end=true; showWin5(); } } }
+    if(H.inT>7.4&&!H.end){ H.end=true; showWin5(); } } }
 function drawHome5(){ const H=home5||{t:0,ph:'out',dogX:0,walk:0}; if(H.ph==='in') return drawInside5(H);
   const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,'#0a0e28'); g.addColorStop(1,'#2a3260'); ctx.fillStyle=g; ctx.fillRect(-10,0,VW+20,VH);
   for(let i=0;i<60;i++){ const h=hash(i,33); ctx.fillStyle='rgba(255,255,240,.7)'; ctx.fillRect(h%VW,(h>>8)%110,1,1); } circ(70,40,10,'#f2eed6',true);
@@ -3536,7 +3538,7 @@ function drawHome5(){ const H=home5||{t:0,ph:'out',dogX:0,walk:0}; if(H.ph==='in
   const walkX=hx+232-Math.min(1,H.walk/1.6)*72, op=1-Math.max(0,(H.walk-1.4)/0.4);
   ctx.save(); ctx.globalAlpha=Math.max(0,op); human(walkX,GROUND,{...charLook(CHAR),f:H.walk>0?-1:-1,pose:H.walk>0?'walk':'stand',ph:H.walk*12,coat:CHAR==='aoife'?'#a8784a':'#27324a',happy:true}); hat5(walkX,GROUND,1);
   const dx=H.walk>0?walkX-22:Math.min(H.dogX,352), dy=GROUND; const wag=Math.sin(time*14)*3, rub=H.pet&&H.walk<=0?Math.sin(H.petT*8)*2:0; drawRover5(dx+rub,dy,wag,H.walk>0?-1:1); ctx.restore();
-  if(H.pet&&H.walk<=0){ const a=Math.min(1,H.petT*2); ctx.save(); ctx.globalAlpha=a; txt('♥',dx+18,dy-50-H.petT*6,'#ff4a6a','center',16); ctx.restore(); if(H.petT>0.8) bubble(dx+16,dy-80,'*lick*'); }
+  if(H.pet&&H.walk<=0){ const a=Math.min(1,H.petT*2); ctx.save(); ctx.globalAlpha=a; txt('♥',dx+18,dy-50-H.petT*6,'#ff4a6a','center',16); ctx.restore(); if(H.petT>0.8&&!(H.sayT>0)) bubble(dx+16,dy-80,'*lick*'); }
   for(const f of snow5){ ctx.fillStyle='rgba(255,255,255,.8)'; ctx.fillRect(f.x|0,f.y|0,f.d===2?2:1,f.d===2?2:1); }
   if(H.sayT>0&&H.walk<=0) bubble(hx+232,GROUND-100,H.say);
   if(H.dogX>=352&&!H.pet){ const a=0.85+0.15*Math.sin(time*5); ctx.save(); ctx.globalAlpha=a; rb(VW/2-74,30,148,22,6,'rgba(20,12,42,.95)'); txt('PRESS ACTION TO PET ROVER',VW/2,37,'#ffd84a','center',8); ctx.restore(); }
@@ -3570,10 +3572,10 @@ function drawInside5(H){ const a=Math.min(1,H.inT*1.5);
   S_(1.5); box(186,T-14,176,10,'#7a5a3a'); fr(186,T-16,176,3,'#f4f2ec'); fr(196,T-4,4,30,'#5a3a20'); fr(348,T-4,4,30,'#5a3a20');
   S_(1); rb(262,T-26,30,12,5,'#c08040'); fr(268,T-30,4,6,'#f4f2ec'); fr(282,T-30,4,6,'#f4f2ec'); for(const px of [206,228,312,336]){ circ(px,T-17,5,'#f4f2ec'); fr(px-3,T-20,6,2,['#3a8a3a','#c08040','#e0a030','#c0392b'][px%4]); } fr(300,T-26,3,10,'#f4f4f4'); fr(300,T-28,3,2,'#ffd84a'); L3(301,T-30,40,'#ffd890',0.7);
   // you come in with Rover
-  const px=60+Math.min(1,H.inT/1.2)*70; human(px,T+10,{...charLook(CHAR),f:1,pose:H.inT<1.2?'walk':'stand',ph:H.inT*12,happy:true,armUp:H.inT>3.6}); hat5(px,T+10,1); drawRover5(px-24,T+10,Math.sin(time*14)*3,1);
+  const px=60+Math.min(1,H.inT/1.2)*70; human(px,T+10,{...charLook(CHAR),f:1,pose:H.inT<1.2?'walk':'stand',ph:H.inT*12,happy:true,armUp:H.said>=3}); hat5(px,T+10,1); drawRover5(px-24,T+10,Math.sin(time*14)*3,1);
   if(H.sayT>0&&H.said===2) bubble(282,T-90,H.say);
   if(H.sayT2>0) bubble(150,T-78,H.say2);
-  for(let i=0;i<20;i++){ if(H.inT<3.6) break; const k=(time*0.6+i*0.13)%1; fr(40+hash(i,21)%400,k*VH,3,4,XCOL[i%5]); }
+  for(let i=0;i<20;i++){ if(H.said<3) break; const k=(time*0.6+i*0.13)%1; fr(40+hash(i,21)%400,k*VH,3,4,XCOL[i%5]); }
   if(a<1){ ctx.fillStyle=`rgba(255,220,160,${1-a})`; ctx.fillRect(-10,0,VW+20,VH); } }
 function winGame5(){ startHome5(); }
 function showWin5(){ state='win'; const total=Math.round(S.score+S.money*10+S.craic*50+S.rolls*100);
