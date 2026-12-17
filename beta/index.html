@@ -3315,7 +3315,7 @@ function talk5(n){
 }
 
 /* ---- tree lightings: 5..0, the street counts with you, then the lights go on ---- */
-function startCount5(t){ const tr=trees5[t.i]; if(!tr||tr.lit) return; count5={i:t.i,n:4,t:0.5}; S.freeze=4.2; bsay(t.i?"The big one! Here we go!":'They\'re switching on the tree!',2.2); }
+function startCount5(t){ const tr=trees5[t.i]; if(!tr||tr.lit) return; count5={i:t.i,n:4,t:0.5}; S.freeze=4.2; bannerT=0; bsay(t.i?"The big one! Here we go!":'They\'re switching on the tree!',2.2); }
 function updCount5(dt){ if(!count5) return; count5.t-=dt; if(count5.t>0) return; count5.n--; count5.t=0.9;
   if(count5.n>=0&&count5.n<=5){ tone(count5.n===0?880:520,0.18,'square',0.08); }
   if(count5.n<0){ const tr=trees5[count5.i]; tr.lit=true; tr.litT=time; S.trees=(S.trees||0)+1; cheer4(tr.x); actorSay(tr.x-60,GROUND-112,'YAAAY!',2,'crowd'); pts(300); craic(2); pop(tr.x,GROUND-150,'LIGHTS ON! +2 CRAIC','#ffd84a'); count5=null; S.freeze=0; } }
