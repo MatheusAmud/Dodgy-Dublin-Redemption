@@ -77,6 +77,7 @@ canvas{display:block; width:100%; aspect-ratio:480/270; background:#000; border-
 @media (hover:hover) and (pointer:fine){ #pad{display:none} #hint{display:block} }
 #rotate{display:none; font-size:8px; opacity:.7; padding:10px 12px 0; text-align:center; line-height:1.8}
 @media (orientation:portrait) and (hover:none){ #rotate{display:block} }
+@media (hover:hover) and (pointer:fine){ #stage{width:min(100%, calc((100dvh - 60px) * 480 / 270)); margin-top:4px} #hint{padding:8px 12px} }
 @media (orientation:landscape) and (max-height:520px){
   #stage{width:min(100%, calc((100dvh - 8px) * 480 / 270)); margin-top:0}
   canvas{border-width:0}
