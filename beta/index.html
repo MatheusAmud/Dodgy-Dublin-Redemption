@@ -204,7 +204,7 @@ function crossingAt(x){for(const c of CROSSINGS) if(x>=c.x&&x<c.x+c.w) return c;
 
 /* ---------------- AUDIO ---------------- */
 const AU={c:null,on:true,m:null,siren:null,sirenG:null};
-function auInit(){ if(AU.c){ if(AU.c.state==='suspended') AU.c.resume(); musInit(); return; } try{ AU.c=new (window.AudioContext||window.webkitAudioContext)(); AU.m=AU.c.createGain(); AU.m.gain.value=AU.on?0.35:0; AU.m.connect(AU.c.destination); musInit();}catch(e){AU.c=null;} }
+function auInit(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} if(AU.c){ if(AU.c.state!=='running') AU.c.resume(); musInit(); return; } try{ AU.c=new (window.AudioContext||window.webkitAudioContext)(); AU.m=AU.c.createGain(); AU.m.gain.value=AU.on?0.35:0; AU.m.connect(AU.c.destination); musInit();}catch(e){AU.c=null;} }
 function tone(f,d,type,vol,slide,when){ if(!AU.c||!AU.on) return; const t=AU.c.currentTime+(when||0); const o=AU.c.createOscillator(), g=AU.c.createGain(); o.type=type||'square'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d); g.gain.setValueAtTime(vol||.2,t); g.gain.exponentialRampToValueAtTime(0.0008,t+d); o.connect(g); g.connect(AU.m); o.start(t); o.stop(t+d+.03); }
 const sfx={
  coin(){tone(988,.05,'square',.14);tone(1319,.1,'square',.14,0,.05);},
@@ -478,6 +478,7 @@ document.querySelectorAll('.pb').forEach(b=>{
   b.addEventListener('pointerdown',down); b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('lostpointercapture',up);
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ try{ if(navigator.audioSession&&navigator.audioSession.type!=='playback') navigator.audioSession.type='playback'; if(AU.c&&AU.c.state!=='running'&&AU.on) AU.c.resume(); }catch(e){} },{passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && state==='play' && ov.hidden) showPause(); });
 
 /* ---------------- DIALOGS ---------------- */
@@ -3227,7 +3228,7 @@ function taxiAct(){ const b=boss; if(!b||b.kind!=='taxi') return false; const c=
 function rain4(dt){ if(S.rainT>0){ S.rainT-=dt; if(S.rainT<=0) S.rainT=0; } rainA+=((S.rainT>0&&!inside4(P.x)?1:0)-rainA)*Math.min(1,dt*2); }
 
 /* ================= STAGE 5: CHRISTMAS IN DUBLIN ================= */
-const S5_SECTIONS=[{x:0,name:'GRAFTON ST'},{x:1000,name:'CLARENDON ST'},{x:1500,name:'TEMPLE BAR'},{x:2500,name:"HA'PENNY BRIDGE"},{x:2900,name:'HENRY ST'},{x:3500,name:"O'CONNELL ST"},{x:4500,name:'THE QUAYS'},{x:4740,name:'TWINKLE TOWN'},{x:6300,name:'HEUSTON'}];
+const S5_SECTIONS=[{x:0,name:'GRAFTON ST'},{x:1000,name:'CLARENDON ST'},{x:1500,name:'TEMPLE BAR'},{x:2500,name:"HA'PENNY BRIDGE"},{x:2900,name:'HENRY ST'},{x:3200,name:"O'CONNELL ST"},{x:4500,name:'THE QUAYS'},{x:4740,name:'TWINKLE TOWN'},{x:6300,name:'HEUSTON'}];
 const S5_CROSSINGS=[], S5_GAPS=[], S5_BACK=[];
 const S5_BRIDGES=[{x0:-9999,x1:-9998,h:0,k:'none'}];
 const TREE5=[{x:900,big:false},{x:3820,big:true}];
@@ -4045,9 +4046,9 @@ function drawOverlays5(){
 const JB='E5 E5 E5 - E5 E5 E5 - E5 G5 C5 D5 E5 - - - F5 F5 F5 F5 F5 E5 E5 E5 E5 D5 D5 E5 D5 - G5 - E5 E5 E5 - E5 E5 E5 - E5 G5 C5 D5 E5 - - - F5 F5 F5 F5 F5 E5 E5 E5 G5 G5 F5 D5 C5 - - -'.split(' ');
 const JBCH=['C','C','C','C','F','C','D','G','C','C','C','C','F','C','G','C'], JBCHN={C:['C3','E3','G3'],F:['F2','A2','C3'],D:['D3','F#3','A3'],G:['G2','B2','D3']};
 function xmasStep(s,t){ const E=0.2, st=s%JB.length, n=JB[st];
-  if(n!=='-'){ mtone(nf(n),t,E*1.6,'triangle',0.07,0.005); mtone(nf(n)*2,t,E*0.6,'sine',0.02,0.004); }
-  if(st%4===0){ const ch=JBCHN[JBCH[Math.floor(st/4)%JBCH.length]]; ch.forEach((q,i)=>pluck(nf(q),t+i*0.01,0.03)); thump(t,0.06); }
-  if(st%2===1) noiseHit(t,0.025,0.06,6000);
+  if(n!=='-'){ mtone(nf(n),t,E*1.6,'triangle',0.16,0.005); mtone(nf(n)*2,t,E*0.6,'sine',0.045,0.004); }
+  if(st%4===0){ const ch=JBCHN[JBCH[Math.floor(st/4)%JBCH.length]]; ch.forEach((q,i)=>pluck(nf(q),t+i*0.01,0.06)); thump(t,0.11); }
+  if(st%2===1) noiseHit(t,0.04,0.06,6000);
   return E; }
 
 const JBB=[[64,.5],[64,.5],[64,1],[64,.5],[64,.5],[64,1],[64,.5],[67,.5],[60,.75],[62,.25],[64,2],[65,.5],[65,.5],[65,.75],[65,.25],[65,.5],[64,.5],[64,.5],[64,.25],[64,.25],[64,.5],[62,.5],[62,.5],[64,.5],[62,1],[67,1],[0,1]];
