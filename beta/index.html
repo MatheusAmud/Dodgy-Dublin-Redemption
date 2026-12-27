@@ -114,6 +114,7 @@ canvas{display:block; width:100%; aspect-ratio:480/270; background:#000; border-
 .ab.gr{color:#ffd84a; background:#1b2b8f; border:3px solid #ffd84a}
 .ab.gr i{color:#fff}
 .ab.ht{color:#0d2a14; background:#3fcf6a; border:3px solid #0d2a14; box-shadow:0 0 0 2px #3fcf6a}
+.ab.rd{color:#1b1340; background:#f4f0ff; border:3px solid #1b1340; box-shadow:0 0 0 2px #f4f0ff}
 .t2r{flex:1; display:flex; flex-direction:column; min-width:0}
 .pk{font-size:15px; letter-spacing:1px; color:#1b1340; background:#ffd84a; border:3px solid #1b1340; box-shadow:0 0 0 2px #ffd84a; border-radius:14px; text-align:center; padding:9px 0; margin-bottom:12px}
 .gd{display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1}
@@ -146,7 +147,8 @@ canvas{display:block; width:100%; aspect-ratio:480/270; background:#000; border-
 .box.howto{border-radius:18px}
 .howto{list-style:none; padding:0; font-size:9px!important; line-height:1.9!important}
 .howto b{color:var(--gold); font-weight:400}
-@media (orientation:landscape) and (max-height:520px){ .box.title2{max-height:96vh} .logo2{width:min(100%,120px,26vh)} .ab{padding:6px 9px} .pk{padding:6px 0; margin-bottom:8px} }
+@media (orientation:landscape) and (max-height:375px){ .logo2{width:min(100%,90px,14vh)!important} .ab i{font-size:12px!important} }
+@media (orientation:landscape) and (max-height:520px){ .box.title2{max-height:96vh} .logo2{width:min(100%,120px,19vh)} .ab{padding:4px 9px; border-width:2px} .ab .ai{font-size:18px} .ab i{font-size:12.5px; margin-top:1px} .credit2{margin:2px 0 4px} .pk{padding:6px 0; margin-bottom:8px} }
 @media (max-width:620px) and (orientation:portrait){ .t2{flex-direction:column} .t2l{width:100%} }
 
 .box.win{max-width:min(900px,100%); display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,32%); grid-template-rows:auto minmax(0,1fr); column-gap:16px; overflow:hidden; max-height:100%}
@@ -2708,7 +2710,8 @@ function showTitle(){
   dialog('',`<div class="t2"><div class="t2l"><img class="logo2" src="${LOGO}" alt="Dodgy Dublin Redemption"><p class="credit2">Created by Matheus Amud</p>
     <a class="ab pt" href="${PINT_URL}" target="_blank" rel="noopener"><span class="ai">🍺</span><span><b>Buy me a pint</b><i>Support new stages</i></span></a>
     <a class="ab gr" href="${MERCH.url}" target="_blank" rel="noopener"><span class="ai">🛍️</span><span><b>Get the gear</b><i>Merch that keeps the game going</i></span></a>
-    <button type="button" class="ab ht" id="howto"><span class="ai">❓</span><span><b>How to play</b><i>Quick tips, 20 seconds</i></span></button></div>
+    <button type="button" class="ab ht" id="howto"><span class="ai">❓</span><span><b>How to play</b><i>Quick tips, 20 seconds</i></span></button>
+    <a class="ab rd" href="../real-dublin/" target="_blank" rel="noopener"><span class="ai">📍</span><span><b>Explore the real Dublin</b><i>The real places behind the game</i></span></a></div>
     <div class="t2r"><div class="pk">PICK A STAGE</div><div class="gd">${STAGE_LIST.map(card).join('')}</div></div></div>`,[],'title2');
   dxEl.querySelectorAll('.sc').forEach(b=>{ const n=+b.dataset.n; if(!b.classList.contains('lk')) b.onclick=()=>showBriefing(n); });
   document.getElementById('howto').onclick=showHowTo;
